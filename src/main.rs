@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
 
@@ -61,6 +62,17 @@ fn parse_directory(buf: &WadBuffer, numlumps: u32) -> Vec<DirectoryEntry> {
     entries
 }
 
+fn count_one(mut counts: HashMap<String, u32>, key: String) {
+    if counts.contains_key(&key) {
+        let c = counts.get_mut(&key);
+        if let Some(c) = c {
+            *c += 1;
+        }
+    } else {
+        counts.insert(key, 1);
+    }
+}
+
 fn main() -> io::Result<()> {
     let file = open_file("testdata/lumpmap.wad")?;
     let header_buf = read_n_bytes(&file, 0, 12)?;
@@ -85,6 +97,8 @@ fn main() -> io::Result<()> {
             i, entry.filepos, entry.size, entry.name
         );
     }
+
+    let mut counts = HashMap::<String, u32>::new();
 
     Ok(())
 }
