@@ -1,7 +1,7 @@
 mod buffer;
 
 pub mod file;
-pub mod parsed;
+pub mod lumps;
 
 pub use file::wad::WadFile;
-pub use parsed::{DirectoryEntry, Header, ParsedWadFile};
+pub use lumps::{DirectoryEntry, Header, ParsedWadFile};

@@ -13,8 +13,8 @@ impl WadBuffer {
         std::str::from_utf8(bytes).unwrap_or("????").to_string()
     }
 
-    pub fn parse_magic(&self) -> String {
-        let bytes = &self.data[0..4];
+    pub fn parse_magic(&self, offset: usize) -> String {
+        let bytes = &self.data[offset..offset + 4];
         std::str::from_utf8(bytes).unwrap_or("????").to_string()
     }
 }
