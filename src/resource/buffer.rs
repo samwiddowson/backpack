@@ -1,0 +1,20 @@
+pub struct WadBuffer {
+    pub data: Vec<u8>,
+}
+
+impl WadBuffer {
+    pub fn parse_u32(&self, offset: usize) -> u32 {
+        let bytes: [u8; 4] = self.data[offset..offset + 4].try_into().unwrap();
+        u32::from_le_bytes(bytes)
+    }
+
+    pub fn parse_name(&self, offset: usize) -> String {
+        let bytes = &self.data[offset..offset + 8];
+        std::str::from_utf8(bytes).unwrap_or("????").to_string()
+    }
+
+    pub fn parse_magic(&self) -> String {
+        let bytes = &self.data[0..4];
+        std::str::from_utf8(bytes).unwrap_or("????").to_string()
+    }
+}
