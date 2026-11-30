@@ -1,7 +1,6 @@
 use super::super::buffer::WadBuffer;
-use super::super::lumps::{DirectoryEntry, Header, ParsedWadFile};
+use super::super::lumps::{DirectoryEntry, Header, ParsedWadFile, Pname, Sector, Sidedef, Thing};
 use super::parsers;
-use super::parsers::Parser;
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
 
@@ -47,29 +46,50 @@ impl WadFile {
         self.parse_table(u64::from(header.directory_addr), header.numlumps as usize)
     }
 
-    //TODO: consider generalising this later
-    //e.g. parse_lump<Directory> or parse_lump<Header>
-    //each type would "know" its own byte length based on its members
-    // fn parse_directory(&mut self, header: &Header) -> io::Result<Vec<DirectoryEntry>> {
-    //     let count = header.numlumps as usize;
-    //     let byte_len = count.checked_mul(16).ok_or_else(|| {
-    //         io::Error::new(io::ErrorKind::InvalidData, "directory length overflows")
-    //     })?;
-    //     let directory = self.read_n_bytes(u64::from(header.directory_addr), byte_len)?;
-    //     let mut entries = Vec::with_capacity(count);
-    //     for offset in (0..byte_len).step_by(16) {
-    //         entries.push(DirectoryEntry {
-    //             filepos: directory.parse_u32(offset),
-    //             size: directory.parse_u32(offset + 4),
-    //             name: directory.parse_name(offset + 8),
-    //         });
-    //     }
-    //     Ok(entries)
-    // }
-    //
+    fn parse_things_lump(&mut self, entry: &DirectoryEntry) -> io::Result<Vec<Thing>> {
+        self.parse_table(u64::from(entry.filepos), entry.size as usize)
+    }
+
+    fn parse_sectors_lump(&mut self, entry: &DirectoryEntry) -> io::Result<Vec<Sector>> {
+        self.parse_table(u64::from(entry.filepos), entry.size as usize)
+    }
+
+    fn parse_sidedefs_lump(&mut self, entry: &DirectoryEntry) -> io::Result<Vec<Sidedef>> {
+        self.parse_table(u64::from(entry.filepos), entry.size as usize)
+    }
+
+    fn parse_pnames_lump(&mut self, entry: &DirectoryEntry) -> io::Result<Vec<Pname>> {
+        self.parse_table(u64::from(entry.filepos), entry.size as usize)
+    }
+
     pub fn parse(&mut self) -> io::Result<ParsedWadFile> {
         let header = self.parse_header()?;
         let directory = self.parse_directory(&header)?;
+
+        let all_things_lumps = directory
+            .iter()
+            .filter(|entry| entry.name == "THINGS")
+            .map(|entry| self.parse_things_lump(entry))
+            .collect::<Vec<_>>();
+
+        let all_sidedefs_lumps = directory
+            .iter()
+            .filter(|entry| entry.name == "SIDEDEFS")
+            .map(|entry| self.parse_sidedefs_lump(entry))
+            .collect::<Vec<_>>();
+
+        let all_sectors_lumps = directory
+            .iter()
+            .filter(|entry| entry.name == "SECTORS")
+            .map(|entry| self.parse_sectors_lump(entry))
+            .collect::<Vec<_>>();
+
+        let all_pnames_lumps = directory
+            .iter()
+            .filter(|entry| entry.name == "PNAMES")
+            .map(|entry| self.parse_pnames_lump(entry))
+            .collect::<Vec<_>>();
+
         Ok(ParsedWadFile { header, directory })
     }
 
