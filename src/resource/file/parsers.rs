@@ -1,5 +1,7 @@
 use super::super::buffer::WadBuffer;
-use super::super::lumps::{DirectoryEntry, Header, Pname, Sector, Sidedef, Thing};
+use super::super::lumps::{
+    DirectoryEntry, Header, Patch, Pname, Sector, Sidedef, Texture, TextureX, Thing,
+};
 pub trait Parser: Sized {
     const LEN: usize;
     fn parse(buffer: &WadBuffer, offset: usize) -> Self;
@@ -12,9 +14,9 @@ impl Parser for Sidedef {
             // xoffset: buffer.parse_i16(offset),
             // yoffset: buffer.parse_i16(offset + 2),
             upper_texture: buffer.parse_name(offset + 4),
-            middle_texture: buffer.parse_name(offset + 6),
-            lower_texture: buffer.parse_name(offset + 8),
-            // sector: buffer.parse_i16(offset + 10),
+            middle_texture: buffer.parse_name(offset + 12),
+            lower_texture: buffer.parse_name(offset + 20),
+            // sector: buffer.parse_i16(offset + 28),
         }
     }
 }
@@ -59,10 +61,12 @@ impl Parser for Pname {
 impl Parser for Header {
     const LEN: usize = 12;
     fn parse(buffer: &WadBuffer, offset: usize) -> Self {
+        let directory_addr =
+            u64::try_from(buffer.parse_i32(offset + 8)).expect("directory_addr value is negative");
         Header {
             identification: buffer.parse_magic(offset),
-            numlumps: buffer.parse_u32(offset + 4),
-            directory_addr: buffer.parse_u32(offset + 8),
+            numlumps: buffer.parse_i32(offset + 4),
+            directory_addr,
         }
     }
 }
@@ -70,10 +74,55 @@ impl Parser for Header {
 impl Parser for DirectoryEntry {
     const LEN: usize = 16;
     fn parse(buffer: &WadBuffer, offset: usize) -> Self {
+        let filepos = u64::try_from(buffer.parse_i32(offset)).expect("filepos value is negative");
         DirectoryEntry {
-            filepos: buffer.parse_u32(offset),
-            size: buffer.parse_u32(offset + 4),
+            filepos,
+            size: buffer.parse_i32(offset + 4),
             name: buffer.parse_name(offset + 8),
         }
+    }
+}
+
+pub fn parse_texturex(buffer: &WadBuffer) -> TextureX {
+    let numtextures = buffer.parse_i32(0);
+    let offsets = (0..numtextures)
+        .map(|i| buffer.parse_i32(4 + i as usize * 4))
+        .collect::<Vec<_>>();
+    let textures: Vec<Texture> = offsets
+        .iter()
+        .map(|off| parse_texture(buffer, *off as usize))
+        .collect();
+
+    TextureX {
+        // numtextures,
+        // offsets,
+        textures,
+    }
+}
+
+fn parse_texture(buffer: &WadBuffer, offset: usize) -> Texture {
+    let patchcount = buffer.parse_i16(offset + 20);
+    let patches: Vec<Patch> = (0..patchcount)
+        .map(|i| parse_patch(buffer, offset + 22 + i as usize * 10))
+        .collect();
+
+    Texture {
+        name: buffer.parse_name(offset),
+        // masked: buffer.parse_i32(offset + 8),
+        // width: buffer.parse_i16(offset + 12),
+        // height: buffer.parse_i16(offset + 14),
+        // columndirectory: buffer.parse_i32(offset + 16),
+        // patchcount,
+        patches,
+    }
+}
+
+fn parse_patch(buffer: &WadBuffer, offset: usize) -> Patch {
+    Patch {
+        // originx: buffer.parse_i16(offset),
+        // originy: buffer.parse_i16(offset + 2),
+        patch: buffer.parse_i16(offset + 4),
+        // stepdir: buffer.parse_i16(offset + 6),
+        // colormap: buffer.parse_i16(offset + 8),
     }
 }

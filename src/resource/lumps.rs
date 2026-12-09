@@ -1,14 +1,14 @@
 #[derive(Debug)]
 pub struct Header {
     pub identification: String,
-    pub numlumps: u32,
-    pub directory_addr: u32,
+    pub numlumps: i32,
+    pub directory_addr: u64,
 }
 
 #[derive(Debug)]
 pub struct DirectoryEntry {
-    pub filepos: u32,
-    pub size: u32,
+    pub filepos: u64,
+    pub size: i32,
     pub name: String,
 }
 
@@ -53,20 +53,26 @@ pub struct Pname {
     pub name_p: String,
 }
 
-pub struct TexturePatch {
-    pub originx: i16,
-    pub originy: i16,
-    pub patch_num: i16,
-    pub stepdir: i16,
-    pub colormap: i16,
+pub struct TextureX {
+    // pub numtextures: i32,
+    // pub offsets: Vec<i32>,
+    pub textures: Vec<Texture>,
 }
 
 pub struct Texture {
     pub name: String,
-    pub masked: i16,
-    pub width: i16,
-    pub height: i16,
-    pub columndirectory: u32,
-    pub patchcount: i16,
-    pub patches: Vec<TexturePatch>,
+    // pub masked: i16,
+    // pub width: i16,
+    // pub height: i16,
+    // pub columndirectory: i32,
+    // pub patchcount: i16,
+    pub patches: Vec<Patch>,
+}
+
+pub struct Patch {
+    // pub originx: i16,
+    // pub originy: i16,
+    pub patch: i16,
+    // pub stepdir: i16,
+    // pub colormap: i16,
 }

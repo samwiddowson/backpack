@@ -12,9 +12,9 @@ impl WadBuffer {
         i16::from_le_bytes(bytes)
     }
 
-    pub fn parse_u32(&self, offset: usize) -> u32 {
+    pub fn parse_i32(&self, offset: usize) -> i32 {
         let bytes: [u8; 4] = self.data[offset..offset + 4].try_into().unwrap();
-        u32::from_le_bytes(bytes)
+        i32::from_le_bytes(bytes)
     }
 
     pub fn parse_name(&self, offset: usize) -> String {

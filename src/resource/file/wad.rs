@@ -1,5 +1,7 @@
 use super::super::buffer::WadBuffer;
-use super::super::lumps::{DirectoryEntry, Header, ParsedWadFile, Pname, Sector, Sidedef, Thing};
+use super::super::lumps::{
+    DirectoryEntry, Header, ParsedWadFile, Pname, Sector, Sidedef, TextureX, Thing,
+};
 use super::parsers;
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
@@ -43,23 +45,28 @@ impl WadFile {
     }
 
     fn parse_directory(&mut self, header: &Header) -> io::Result<Vec<DirectoryEntry>> {
-        self.parse_table(u64::from(header.directory_addr), header.numlumps as usize)
+        self.parse_table(header.directory_addr, header.numlumps as usize)
     }
 
     fn parse_things_lump(&mut self, entry: &DirectoryEntry) -> io::Result<Vec<Thing>> {
-        self.parse_table(u64::from(entry.filepos), entry.size as usize)
+        self.parse_table(entry.filepos, entry.size as usize)
     }
 
     fn parse_sectors_lump(&mut self, entry: &DirectoryEntry) -> io::Result<Vec<Sector>> {
-        self.parse_table(u64::from(entry.filepos), entry.size as usize)
+        self.parse_table(entry.filepos, entry.size as usize)
     }
 
     fn parse_sidedefs_lump(&mut self, entry: &DirectoryEntry) -> io::Result<Vec<Sidedef>> {
-        self.parse_table(u64::from(entry.filepos), entry.size as usize)
+        self.parse_table(entry.filepos, entry.size as usize)
     }
 
     fn parse_pnames_lump(&mut self, entry: &DirectoryEntry) -> io::Result<Vec<Pname>> {
-        self.parse_table(u64::from(entry.filepos), entry.size as usize)
+        self.parse_table(entry.filepos, entry.size as usize)
+    }
+
+    fn parse_texturex_lump(&mut self, entry: &DirectoryEntry) -> io::Result<TextureX> {
+        let wad_buffer = self.read_n_bytes(entry.filepos, entry.size as usize)?;
+        Ok(parsers::parse_texturex(&wad_buffer))
     }
 
     pub fn parse(&mut self) -> io::Result<ParsedWadFile> {
@@ -90,6 +97,13 @@ impl WadFile {
             .map(|entry| self.parse_pnames_lump(entry))
             .collect::<Vec<_>>();
 
+        let all_texturex_lumps = directory
+            .iter()
+            .filter(|entry| entry.name.starts_with("TEXTURE")) //TODO: confirm and fix if necessary
+            .map(|entry| self.parse_texturex_lump(entry))
+            .collect::<Vec<_>>();
+
+        //TODO: unwrap `Result`s. If there are Errors we should report as best we can
         Ok(ParsedWadFile { header, directory })
     }
 
