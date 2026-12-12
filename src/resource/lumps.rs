@@ -16,6 +16,7 @@ pub struct DirectoryEntry {
 pub struct ParsedWadFile {
     pub header: Header,
     pub directory: Vec<DirectoryEntry>,
+    pub all_texturex_lumps: Vec<TextureX>,
 }
 
 #[derive(Debug)]
@@ -53,12 +54,14 @@ pub struct Pname {
     pub name_p: String,
 }
 
+#[derive(Debug)]
 pub struct TextureX {
-    // pub numtextures: i32,
+    pub numtextures: i32,
     // pub offsets: Vec<i32>,
     pub textures: Vec<Texture>,
 }
 
+#[derive(Debug)]
 pub struct Texture {
     pub name: String,
     // pub masked: i16,
@@ -69,6 +72,7 @@ pub struct Texture {
     pub patches: Vec<Patch>,
 }
 
+#[derive(Debug)]
 pub struct Patch {
     // pub originx: i16,
     // pub originy: i16,

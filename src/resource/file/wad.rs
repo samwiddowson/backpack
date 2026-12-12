@@ -104,7 +104,14 @@ impl WadFile {
             .collect::<Vec<_>>();
 
         //TODO: unwrap `Result`s. If there are Errors we should report as best we can
-        Ok(ParsedWadFile { header, directory })
+        Ok(ParsedWadFile {
+            header,
+            directory,
+            all_texturex_lumps: all_texturex_lumps
+                .into_iter()
+                .map(|result| result.unwrap())
+                .collect(),
+        })
     }
 
     pub fn new(path: &str) -> io::Result<Self> {

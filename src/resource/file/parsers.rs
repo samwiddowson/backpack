@@ -94,7 +94,7 @@ pub fn parse_texturex(buffer: &WadBuffer) -> TextureX {
         .collect();
 
     TextureX {
-        // numtextures,
+        numtextures,
         // offsets,
         textures,
     }
@@ -125,4 +125,11 @@ fn parse_patch(buffer: &WadBuffer, offset: usize) -> Patch {
         // stepdir: buffer.parse_i16(offset + 6),
         // colormap: buffer.parse_i16(offset + 8),
     }
+}
+
+pub fn parse_pnames(buffer: &WadBuffer) -> Vec<Pname> {
+    let nummappatches = buffer.parse_i32(0);
+    (0..nummappatches)
+        .map(|i| Pname::parse(buffer, 4 + i as usize * 8))
+        .collect()
 }
