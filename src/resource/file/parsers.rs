@@ -14,8 +14,8 @@ impl Parser for Sidedef {
             // xoffset: buffer.parse_i16(offset),
             // yoffset: buffer.parse_i16(offset + 2),
             upper_texture: buffer.parse_name(offset + 4),
-            middle_texture: buffer.parse_name(offset + 12),
-            lower_texture: buffer.parse_name(offset + 20),
+            lower_texture: buffer.parse_name(offset + 12),
+            middle_texture: buffer.parse_name(offset + 20),
             // sector: buffer.parse_i16(offset + 28),
         }
     }
