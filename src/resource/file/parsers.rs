@@ -79,6 +79,7 @@ impl Parser for DirectoryEntry {
             filepos,
             size: buffer.parse_i32(offset + 4),
             name: buffer.parse_name(offset + 8),
+            lump_type: None,
         }
     }
 }

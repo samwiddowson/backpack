@@ -1,7 +1,8 @@
 use super::super::buffer::WadBuffer;
 use super::super::lumps::{
-    DirectoryEntry, Header, ParsedWadFile, Pname, Sector, Sidedef, TextureX, Thing,
+    DirectoryEntry, Header, LumpType, ParsedWadFile, Pname, Sector, Sidedef, TextureX, Thing,
 };
+use super::identify_lump_types::identify_lump_types;
 use super::parsers;
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
@@ -48,69 +49,82 @@ impl WadFile {
         self.parse_table(header.directory_addr, header.numlumps as usize)
     }
 
-    fn parse_things_lump(&mut self, entry: &DirectoryEntry) -> io::Result<Vec<Thing>> {
-        self.parse_table(entry.filepos, entry.size as usize)
-    }
-
-    fn parse_sectors_lump(&mut self, entry: &DirectoryEntry) -> io::Result<Vec<Sector>> {
-        self.parse_table(entry.filepos, entry.size as usize)
-    }
-
-    fn parse_sidedefs_lump(&mut self, entry: &DirectoryEntry) -> io::Result<Vec<Sidedef>> {
-        self.parse_table(entry.filepos, entry.size as usize)
-    }
-
-    fn parse_pnames_lump(&mut self, entry: &DirectoryEntry) -> io::Result<Vec<Pname>> {
-        self.parse_table(entry.filepos, entry.size as usize)
-    }
-
     fn parse_texturex_lump(&mut self, entry: &DirectoryEntry) -> io::Result<TextureX> {
         let wad_buffer = self.read_n_bytes(entry.filepos, entry.size as usize)?;
         Ok(parsers::parse_texturex(&wad_buffer))
     }
 
+    fn parse_standard_lumps<T: parsers::Parser>(
+        &mut self,
+        directory: &[DirectoryEntry],
+        lump_name: &str,
+        lump_type: &LumpType,
+        skip_bytes: u64,
+    ) -> io::Result<Vec<Vec<T>>> {
+        let lumps = directory
+            .iter()
+            .filter(|entry| entry.lump_type.as_ref() == Some(lump_type) && entry.name == lump_name)
+            .map(|entry| {
+                let bytes = usize::try_from(entry.size).map_err(|_| {
+                    io::Error::new(io::ErrorKind::InvalidData, "lump size is negative")
+                })?;
+                let record_bytes = bytes.checked_sub(skip_bytes as usize).ok_or_else(|| {
+                    io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        "lump is shorter than skip_bytes",
+                    )
+                })?;
+                let count = record_bytes / T::LEN;
+                self.parse_records::<T>(entry.filepos + skip_bytes, count, T::LEN, T::parse)
+            })
+            .collect::<Vec<_>>();
+
+        let lump_errors: Vec<String> = lumps
+            .iter()
+            .filter_map(|result| result.as_ref().err())
+            .map(|err| err.to_string())
+            .collect();
+
+        if !lump_errors.is_empty() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidData,
+                format!("Failed to parse lumps: {}", lump_errors.join(", ")),
+            ));
+        }
+
+        Ok(lumps.into_iter().map(|result| result.unwrap()).collect())
+    }
+
     pub fn parse(&mut self) -> io::Result<ParsedWadFile> {
         let header = self.parse_header()?;
-        let directory = self.parse_directory(&header)?;
+        let mut directory = self.parse_directory(&header)?;
 
-        let all_things_lumps = directory
-            .iter()
-            .filter(|entry| entry.name == "THINGS")
-            .map(|entry| self.parse_things_lump(entry))
-            .collect::<Vec<_>>();
+        identify_lump_types(&mut directory)?;
 
-        let all_sidedefs_lumps = directory
-            .iter()
-            .filter(|entry| entry.name == "SIDEDEFS")
-            .map(|entry| self.parse_sidedefs_lump(entry))
-            .collect::<Vec<_>>();
-
-        let all_sectors_lumps = directory
-            .iter()
-            .filter(|entry| entry.name == "SECTORS")
-            .map(|entry| self.parse_sectors_lump(entry))
-            .collect::<Vec<_>>();
-
-        let all_pnames_lumps = directory
-            .iter()
-            .filter(|entry| entry.name == "PNAMES")
-            .map(|entry| self.parse_pnames_lump(entry))
-            .collect::<Vec<_>>();
+        // let all_things_lumps =
+        //     self.parse_standard_lumps::<Thing>(&directory, "THINGS", &LumpType::Map, 0)?;
+        let all_sidedefs_lumps =
+            self.parse_standard_lumps::<Sidedef>(&directory, "SIDEDEFS", &LumpType::Map, 0)?;
+        let all_sectors_lumps =
+            self.parse_standard_lumps::<Sector>(&directory, "SECTORS", &LumpType::Map, 0)?;
+        let all_pnames_lumps =
+            self.parse_standard_lumps::<Pname>(&directory, "PNAMES", &LumpType::Other, 4)?;
 
         let all_texturex_lumps = directory
             .iter()
-            .filter(|entry| entry.name.starts_with("TEXTURE")) //TODO: confirm and fix if necessary
+            .filter(|entry| entry.name == "TEXTURE1" || entry.name == "TEXTURE2")
             .map(|entry| self.parse_texturex_lump(entry))
             .collect::<Vec<_>>();
 
-        //TODO: unwrap `Result`s. If there are Errors we should report as best we can
+        let all_texturex_lumps: Vec<TextureX> = all_texturex_lumps
+            .into_iter()
+            .map(|result| result.unwrap())
+            .collect();
+
         Ok(ParsedWadFile {
             header,
             directory,
-            all_texturex_lumps: all_texturex_lumps
-                .into_iter()
-                .map(|result| result.unwrap())
-                .collect(),
+            all_texturex_lumps,
         })
     }
 

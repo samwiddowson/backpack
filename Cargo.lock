@@ -15,6 +15,7 @@ dependencies = [
 name = "backpack"
 version = "0.1.0"
 dependencies = [
+ "regex",
  "rstest",
 ]
 

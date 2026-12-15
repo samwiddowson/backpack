@@ -10,6 +10,17 @@ pub struct DirectoryEntry {
     pub filepos: u64,
     pub size: i32,
     pub name: String,
+    pub lump_type: Option<LumpType>,
+}
+
+#[derive(Debug, Clone, Copy, Eq, PartialEq)]
+pub enum LumpType {
+    Flat,
+    Sprite,
+    Patch,
+    Map,
+    Marker,
+    Other,
 }
 
 #[derive(Debug)]
