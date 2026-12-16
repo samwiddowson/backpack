@@ -16,7 +16,7 @@ pub struct DirectoryEntry {
 #[derive(Debug, Clone, Copy, Eq, PartialEq)]
 pub enum LumpType {
     Flat,
-    Sprite,
+    // Sprite,
     Patch,
     Map,
     Marker,
@@ -80,11 +80,11 @@ pub struct Texture {
     // pub height: i16,
     // pub columndirectory: i32,
     // pub patchcount: i16,
-    pub patches: Vec<Patch>,
+    pub patches: Vec<TexturePatch>,
 }
 
 #[derive(Debug)]
-pub struct Patch {
+pub struct TexturePatch {
     // pub originx: i16,
     // pub originy: i16,
     pub patch: i16,

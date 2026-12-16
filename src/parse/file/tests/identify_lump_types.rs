@@ -1,7 +1,7 @@
 use rstest::rstest;
 
 use super::super::identify_lump_types::identify_lump_types;
-use super::super::super::lumps::{DirectoryEntry, LumpType};
+use crate::parse::models::{DirectoryEntry, LumpType};
 use std::io;
 
 fn identify(names: &[&str]) -> io::Result<Vec<LumpType>> {

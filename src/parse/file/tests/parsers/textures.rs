@@ -1,7 +1,7 @@
 use rstest::{fixture, rstest};
 
-use super::super::super::parsers::parse_texturex;
-use crate::resource::buffer::WadBuffer;
+use crate::parse::buffer::WadBuffer;
+use crate::parse::parsers::parse_texturex;
 
 #[fixture]
 fn textures_lump() -> WadBuffer {

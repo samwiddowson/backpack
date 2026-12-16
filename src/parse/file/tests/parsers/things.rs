@@ -1,8 +1,8 @@
 use rstest::{fixture, rstest};
 
-use super::super::super::super::lumps::Thing;
-use super::super::super::parsers::Parser;
-use crate::resource::buffer::WadBuffer;
+use crate::parse::buffer::WadBuffer;
+use crate::parse::parsers::Parser;
+use crate::parse::models::Thing;
 
 #[fixture]
 fn things() -> Vec<WadBuffer> {

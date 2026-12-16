@@ -1,4 +1,4 @@
-use super::super::lumps::{DirectoryEntry, LumpType};
+use crate::parse::models::{DirectoryEntry, LumpType};
 use regex::Regex;
 use std::io;
 use std::sync::LazyLock;

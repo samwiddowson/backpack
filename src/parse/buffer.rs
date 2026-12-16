@@ -1,5 +1,3 @@
-// use std::fs;
-
 pub struct WadBuffer {
     pub data: Vec<u8>,
 }

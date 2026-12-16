@@ -1,6 +1,6 @@
-use super::super::buffer::WadBuffer;
-use super::super::lumps::{
-    DirectoryEntry, Header, Patch, Pname, Sector, Sidedef, Texture, TextureX, Thing,
+use super::buffer::WadBuffer;
+use super::models::{
+    DirectoryEntry, Header, Pname, Sector, Sidedef, Texture, TexturePatch, TextureX, Thing,
 };
 pub trait Parser: Sized {
     const LEN: usize;
@@ -103,7 +103,7 @@ pub fn parse_texturex(buffer: &WadBuffer) -> TextureX {
 
 fn parse_texture(buffer: &WadBuffer, offset: usize) -> Texture {
     let patchcount = buffer.parse_i16(offset + 20);
-    let patches: Vec<Patch> = (0..patchcount)
+    let patches: Vec<TexturePatch> = (0..patchcount)
         .map(|i| parse_patch(buffer, offset + 22 + i as usize * 10))
         .collect();
 
@@ -118,8 +118,8 @@ fn parse_texture(buffer: &WadBuffer, offset: usize) -> Texture {
     }
 }
 
-fn parse_patch(buffer: &WadBuffer, offset: usize) -> Patch {
-    Patch {
+fn parse_patch(buffer: &WadBuffer, offset: usize) -> TexturePatch {
+    TexturePatch {
         // originx: buffer.parse_i16(offset),
         // originy: buffer.parse_i16(offset + 2),
         patch: buffer.parse_i16(offset + 4),

@@ -1,5 +1,4 @@
-mod resource;
-use resource::WadFile;
+use backpack::{ParsedWadFile, WadFile};
 use std::io;
 
 fn main() -> io::Result<()> {

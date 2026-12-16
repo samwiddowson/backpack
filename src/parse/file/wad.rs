@@ -1,9 +1,9 @@
-use super::super::buffer::WadBuffer;
-use super::super::lumps::{
+use super::identify_lump_types::identify_lump_types;
+use crate::parse::buffer::WadBuffer;
+use crate::parse::models::{
     DirectoryEntry, Header, LumpType, ParsedWadFile, Pname, Sector, Sidedef, TextureX, Thing,
 };
-use super::identify_lump_types::identify_lump_types;
-use super::parsers;
+use crate::parse::parsers;
 use std::fs::File;
 use std::io::{self, Read, Seek, SeekFrom};
 
